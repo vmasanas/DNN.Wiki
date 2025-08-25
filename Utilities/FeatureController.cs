@@ -35,7 +35,9 @@ using DotNetNuke.Wiki.BusinessObjects.Models;
 using System;
 using System.Collections;
 using System.IO;
+using System.Reflection;
 using System.Web;
+using System.Web.UI.WebControls;
 using System.Xml;
 
 namespace DotNetNuke.Wiki.Utilities
@@ -51,7 +53,7 @@ namespace DotNetNuke.Wiki.Utilities
     /// populate with your own data.</para> <para>uncomment the interfaces to add the support.
     /// </para>
     /// </summary>
-    public class FeatureController : IPortable, ISearchable // , IUpgradeable
+    public class FeatureController : IPortable // ,ISearchable , IUpgradeable
     {
         //// Implements IUpgradeable
 
@@ -63,77 +65,77 @@ namespace DotNetNuke.Wiki.Utilities
         #endregion Variables
 
         #region Methods
-
         /// <summary>
         /// Gets the search items.
         /// </summary>
         /// <param name="modInfo">The module information.</param>
         /// <returns>Topics that meet the search criteria.</returns>
-        public SearchItemInfoCollection GetSearchItems(ModuleInfo modInfo)
-        {
-            using (UnitOfWork uOw = new UnitOfWork())
-            {
-                TopicBO topicBo = new TopicBO(uOw);
+        //public SearchItemInfoCollection GetSearchItems(ModuleInfo modInfo)
+        //{
+        //    using (UnitOfWork uOw = new UnitOfWork())
+        //    {
+        //        TopicBO topicBo = new TopicBO(uOw);
 
-                SearchItemInfoCollection searchItemCollection = new SearchItemInfoCollection();
-                var topics = topicBo.GetAllByModuleID(modInfo.ModuleID);
-                UserController uc = new UserController();
+        //        SearchItemInfoCollection searchItemCollection = new SearchItemInfoCollection();
+        //        var topics = topicBo.GetAllByModuleID(modInfo.ModuleID);
+        //        UserController uc = new UserController();
 
-                foreach (var topic in topics)
-                {
-                    SearchItemInfo searchItem = new SearchItemInfo();
+        //        foreach (var topic in topics)
+        //        {
+        //            SearchItemInfo searchItem = new SearchItemInfo();
 
-                    string strContent = null;
-                    string strDescription = null;
-                    string strTitle = null;
-                    if (!string.IsNullOrWhiteSpace(topic.Title))
-                    {
-                        strTitle = topic.Title;
-                    }
-                    else
-                    {
-                        strTitle = topic.Name;
-                    }
+        //            string strContent = null;
+        //            string strDescription = null;
+        //            string strTitle = null;
+        //            if (!string.IsNullOrWhiteSpace(topic.Title))
+        //            {
+        //                strTitle = topic.Title;
+        //            }
+        //            else
+        //            {
+        //                strTitle = topic.Name;
+        //            }
 
-                    if (topic.Cache != null)
-                    {
-                        strContent = topic.Cache;
-                        strContent += " " + topic.Keywords;
-                        strContent += " " + topic.Description;
+        //            if (topic.Cache != null)
+        //            {
+        //                strContent = topic.Cache;
+        //                strContent += " " + topic.Keywords;
+        //                strContent += " " + topic.Description;
 
-                        strDescription = HtmlUtils.Shorten(HtmlUtils.Clean(HttpUtility.HtmlDecode(topic.Cache), false), 100,
-                            Localization.GetString("Dots", this.mSharedResourceFile));
-                    }
-                    else
-                    {
-                        strContent = topic.Content;
-                        strContent += " " + topic.Keywords;
-                        strContent += " " + topic.Description;
+        //                strDescription = HtmlUtils.Shorten(HtmlUtils.Clean(HttpUtility.HtmlDecode(topic.Cache), false), 100,
+        //                    Localization.GetString("Dots", this.mSharedResourceFile));
+        //            }
+        //            else
+        //            {
+        //                strContent = topic.Content;
+        //                strContent += " " + topic.Keywords;
+        //                strContent += " " + topic.Description;
 
-                        strDescription = HtmlUtils.Shorten(HtmlUtils.Clean(HttpUtility.HtmlDecode(topic.Content), false), 100,
-                            Localization.GetString("Dots", this.mSharedResourceFile));
-                    }
+        //                strDescription = HtmlUtils.Shorten(HtmlUtils.Clean(HttpUtility.HtmlDecode(topic.Content), false), 100,
+        //                    Localization.GetString("Dots", this.mSharedResourceFile));
+        //            }
 
-                    int userID = 0;
+        //            int userID = 0;
 
-                    userID = Null.NullInteger;
-                    if (topic.UpdatedByUserID != -9999)
-                    {
-                        userID = topic.UpdatedByUserID;
-                    }
+        //            userID = Null.NullInteger;
+        //            if (topic.UpdatedByUserID != -9999)
+        //            {
+        //                userID = topic.UpdatedByUserID;
+        //            }
 
-                    searchItem = new SearchItemInfo(strTitle, strDescription, userID, topic.UpdateDate, modInfo.ModuleID, topic.Name, strContent, "topic=" + WikiMarkup.EncodeTitle(topic.Name));
+        //            searchItem = new SearchItemInfo(strTitle, strDescription, userID, topic.UpdateDate, modInfo.ModuleID, topic.Name, strContent, "topic=" + WikiMarkup.EncodeTitle(topic.Name));
 
-                    //// New SearchItemInfo(ModInfo.ModuleTitle & "-" & strTitle, strDescription,
-                    //// userID, topic.UpdateDate, ModInfo.ModuleID, topic.Name, strContent, _
-                    //// "topic=" & WikiMarkup.EncodeTitle(topic.Name))
+        //            //// New SearchItemInfo(ModInfo.ModuleTitle & "-" & strTitle, strDescription,
+        //            //// userID, topic.UpdateDate, ModInfo.ModuleID, topic.Name, strContent, _
+        //            //// "topic=" & WikiMarkup.EncodeTitle(topic.Name))
 
-                    searchItemCollection.Add(searchItem);
-                }
+        //            searchItemCollection.Add(searchItem);
+        //        }
 
-                return searchItemCollection;
-            }
-        }
+        //        return searchItemCollection;
+        //    }
+        //}
+
 
         /// <summary>
         /// Exports the module.
@@ -148,7 +150,9 @@ namespace DotNetNuke.Wiki.Utilities
                 var topics = topicBo.GetAllByModuleID(moduleID);
 
                 ModuleController mc = new ModuleController();
-                Hashtable settings = mc.GetModuleSettings(moduleID);
+                ModuleInfo tabModule = (ModuleInfo)ModuleController.Instance.GetAllTabsModulesByModuleID(moduleID)[0];
+                ModuleInfo module = ModuleController.Instance.GetModule(moduleID, tabModule.TabID, true);
+                Hashtable settings = module.ModuleSettings;
 
                 StringWriter strXML = new StringWriter();
                 XmlWriter writer = new XmlTextWriter(strXML);
@@ -228,7 +232,7 @@ namespace DotNetNuke.Wiki.Utilities
                     {
                         node = node_loopVariable;
                         var topic = new Topic();
-                        topic.PortalSettings = PortalController.GetCurrentPortalSettings();
+                        topic.PortalSettings = (PortalSettings)PortalController.Instance.GetCurrentSettings();
                         topic.AllowDiscussions = bool.Parse(node.Attributes["AllowDiscussions"].Value);
                         topic.AllowRatings = bool.Parse(node.Attributes["AllowRatings"].Value);
                         topic.Content = node.Attributes["Content"].Value;

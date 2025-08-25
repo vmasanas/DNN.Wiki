@@ -378,6 +378,7 @@ namespace DotNetNuke.Wiki.Views
                 string.Empty,
                 DotNetNuke.Common.Globals.NavigateURL(this.TabId, this.PortalSettings, string.Empty, "topic=" + WikiMarkup.EncodeTitle(this.PageTopic)),
                 this.TabId,
+                this.ModuleConfiguration,
                 this.PageTopic,
                 journalType);
         }

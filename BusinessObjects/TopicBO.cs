@@ -24,6 +24,7 @@
 #endregion Copyright
 
 using DotNetNuke.Entities.Users;
+using DotNetNuke.Security.Permissions;
 using DotNetNuke.Wiki.BusinessObjects.Models;
 using DotNetNuke.Wiki.Utilities;
 using System.Collections.Generic;
@@ -179,13 +180,13 @@ namespace DotNetNuke.Wiki.BusinessObjects
                         // Compile our view users, only if enabled
                         if (fetchViewUsers)
                         {
-                            foreach (string role in objModule.AuthorizedViewRoles.Trim(new char[] { ';' }).Split(new char[] { ';' }))
+                            foreach (ModulePermissionInfo mpi in objModule.ModulePermissions)
                             {
-                                if (role.ToLower().Equals("all users"))
+                                if (mpi.RoleName.ToLower().Equals("all users"))
                                 {
                                     // Trap against fake roles
                                     var arrUsers =
-                                        DotNetNuke.Entities.Users.UserController.GetUsers(DotNetNuke.Entities.Portals.PortalController.GetCurrentPortalSettings().PortalId).OfType<UserInfo>();
+                                        DotNetNuke.Entities.Users.UserController.GetUsers(DotNetNuke.Entities.Portals.PortalController.Instance.GetCurrentSettings().PortalId).OfType<UserInfo>();
                                     foreach (DotNetNuke.Entities.Users.UserInfo objUser in arrUsers)
                                     {
                                         if (!lstUsers.Contains(objUser.Email))
@@ -197,8 +198,7 @@ namespace DotNetNuke.Wiki.BusinessObjects
                                 else
                                 {
                                     // This role should be legit
-                                    foreach (DotNetNuke.Entities.Users.UserRoleInfo objUserRole in
-                                        objRoles.GetUserRolesByRoleName(objModule.PortalID, role))
+                                    foreach (DotNetNuke.Entities.Users.UserInfo objUserRole in objRoles.GetUsersByRole(objModule.PortalID, mpi.RoleName))
                                     {
                                         if (!lstUsers.Contains(objUserRole.Email))
                                         {
@@ -215,16 +215,16 @@ namespace DotNetNuke.Wiki.BusinessObjects
                             if (fetchUsingDNNRoles)
                             {
                                 // Fetch using dnn edit roles
-                                foreach (string role in objModule.AuthorizedEditRoles.Trim(new char[] { ';' }).Split(new char[] { ';' }))
+                                foreach (ModulePermissionInfo mpi in objModule.ModulePermissions)
                                 {
-                                    if (role.ToLower().Equals("all users"))
+                                    if (mpi.RoleName.ToLower().Equals("all users"))
                                     {
                                         // Trap against fake roles
                                     }
                                     else
                                     {
                                         // This role should be legit
-                                        foreach (DotNetNuke.Entities.Users.UserRoleInfo objUserRole in objRoles.GetUserRolesByRoleName(objModule.PortalID, role))
+                                        foreach (DotNetNuke.Entities.Users.UserInfo objUserRole in objRoles.GetUsersByRole(objModule.PortalID, mpi.RoleName))
                                         {
                                             if (!lstUsers.Contains(objUserRole.Email))
                                             {
@@ -239,7 +239,7 @@ namespace DotNetNuke.Wiki.BusinessObjects
                                 // Fetch using custom wiki edit roles
                                 foreach (string role in wikiSettings.ContentEditorRoles.Trim(new char[] { ';' }).Split(new char[] { ';' }))
                                 {
-                                    foreach (DotNetNuke.Entities.Users.UserRoleInfo objUserRole in objRoles.GetUserRolesByRoleName(objModule.PortalID, role))
+                                    foreach (DotNetNuke.Entities.Users.UserInfo objUserRole in objRoles.GetUsersByRole(objModule.PortalID, role))
                                     {
                                         if (!lstUsers.Contains(objUserRole.Email))
                                         {
